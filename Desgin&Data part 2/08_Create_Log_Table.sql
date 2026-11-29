@@ -1,0 +1,8 @@
+-- Member 2 | USER1 | FREEPDB1
+CREATE TABLE Transactions_LOG (
+    LogID NUMBER PRIMARY KEY,
+    TransactionID NUMBER NOT NULL,
+    ActionType VARCHAR2(10) NOT NULL,
+    ActionTime TIMESTAMP DEFAULT SYSTIMESTAMP,
+    CONSTRAINT chk_log_action CHECK (ActionType IN ('INSERT','UPDATE'))
+);
