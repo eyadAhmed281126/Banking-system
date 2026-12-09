@@ -1,0 +1,107 @@
+-- Part (B): Database Schema
+-- Purpose: Create banking tables, constraints, sequences, and audit log.
+-- Connection: BANKING_SYSTEM (USER1)
+
+-- 1. Verify connection | SAFE TO RUN
+SHOW USER;
+
+-- 2. Create BRANCHES table | DO NOT RUN AGAIN
+CREATE TABLE Branches (
+    BranchID NUMBER,
+    BranchName VARCHAR2(100) NOT NULL,
+    City VARCHAR2(50) NOT NULL,
+    ServiceFee NUMBER(10,2) NOT NULL,
+
+    CONSTRAINT pk_branches PRIMARY KEY (BranchID),
+    CONSTRAINT chk_branch_fee CHECK (ServiceFee >= 0)
+);
+
+-- 3. Create CUSTOMERS table | DO NOT RUN AGAIN
+CREATE TABLE Customers (
+    CustomerID NUMBER,
+    Name VARCHAR2(100) NOT NULL,
+    Phone VARCHAR2(20) NOT NULL,
+    DailyLimit NUMBER(10,2) NOT NULL,
+
+    CONSTRAINT pk_customers PRIMARY KEY (CustomerID),
+    CONSTRAINT uq_customer_phone UNIQUE (Phone),
+    CONSTRAINT chk_customer_limit CHECK (DailyLimit >= 0)
+);
+
+-- 4. Create TRANSACTIONS table | DO NOT RUN AGAIN
+CREATE TABLE Transactions (
+    TransactionID NUMBER,
+    BranchID NUMBER NOT NULL,
+    CustomerID NUMBER NOT NULL,
+    TransDate DATE NOT NULL,
+    Amount NUMBER(10,2) NOT NULL,
+    TransactionType VARCHAR2(20) NOT NULL,
+
+    CONSTRAINT pk_transactions PRIMARY KEY (TransactionID),
+    CONSTRAINT fk_trans_branch FOREIGN KEY (BranchID)
+        REFERENCES Branches(BranchID),
+    CONSTRAINT fk_trans_customer FOREIGN KEY (CustomerID)
+        REFERENCES Customers(CustomerID),
+    CONSTRAINT chk_trans_amount CHECK (Amount > 0),
+    CONSTRAINT chk_trans_type CHECK (
+        TransactionType IN ('DEPOSIT', 'WITHDRAWAL', 'TRANSFER')
+    )
+);
+
+-- 5. Create sequences | DO NOT RUN AGAIN
+CREATE SEQUENCE branches_seq
+START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+CREATE SEQUENCE customers_seq
+START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+CREATE SEQUENCE transactions_seq
+START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+CREATE SEQUENCE transactions_log_seq
+START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+-- 6. Create TRANSACTIONS_LOG table | DO NOT RUN AGAIN
+CREATE TABLE Transactions_LOG (
+    LogID NUMBER,
+    TransactionID NUMBER NOT NULL,
+    ActionType VARCHAR2(10) NOT NULL,
+    ActionTime TIMESTAMP DEFAULT SYSTIMESTAMP,
+
+    CONSTRAINT pk_transactions_log PRIMARY KEY (LogID),
+    CONSTRAINT chk_log_action
+        CHECK (ActionType IN ('INSERT', 'UPDATE'))
+);
+
+-- 7. Verify tables | SAFE TO RUN
+SELECT TABLE_NAME
+FROM USER_TABLES
+WHERE TABLE_NAME IN (
+    'BRANCHES', 'CUSTOMERS', 'TRANSACTIONS', 'TRANSACTIONS_LOG'
+)
+ORDER BY TABLE_NAME;
+
+-- 8. Verify sequences | SAFE TO RUN
+SELECT SEQUENCE_NAME
+FROM USER_SEQUENCES
+WHERE SEQUENCE_NAME IN (
+    'BRANCHES_SEQ', 'CUSTOMERS_SEQ',
+    'TRANSACTIONS_SEQ', 'TRANSACTIONS_LOG_SEQ'
+)
+ORDER BY SEQUENCE_NAME;
+
+-- 9. Verify constraints | SAFE TO RUN
+SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE, STATUS
+FROM USER_CONSTRAINTS
+WHERE TABLE_NAME IN (
+    'BRANCHES', 'CUSTOMERS', 'TRANSACTIONS', 'TRANSACTIONS_LOG'
+)
+ORDER BY TABLE_NAME, CONSTRAINT_NAME;
+
+-- 10. Verify columns | SAFE TO RUN
+SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, NULLABLE
+FROM USER_TAB_COLUMNS
+WHERE TABLE_NAME IN (
+    'BRANCHES', 'CUSTOMERS', 'TRANSACTIONS', 'TRANSACTIONS_LOG'
+)
+ORDER BY TABLE_NAME, COLUMN_ID;

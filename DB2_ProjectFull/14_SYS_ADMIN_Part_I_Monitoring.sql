@@ -1,0 +1,49 @@
+-- Part I - Blocking Monitoring
+-- Purpose: Monitor USER1 and USER2 blocking sessions
+-- Connection: SYS_ADMIN (SYS AS SYSDBA)
+
+-- Verify Current User
+SHOW USER;
+
+-- Verify Current Container
+SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS CONTAINER_NAME
+FROM DUAL;
+
+-- Monitor Blocking Sessions
+SELECT
+    SID,
+    SERIAL#,
+    USERNAME,
+    BLOCKING_SESSION,
+    EVENT,
+    SECONDS_IN_WAIT
+FROM V$SESSION
+WHERE USERNAME IN ('USER1', 'USER2')
+ORDER BY USERNAME;
+
+-- Display Blocker and Waiting Session Details
+SELECT
+    'BLOCKER' AS SESSION_ROLE,
+    b.USERNAME,
+    b.SID,
+    b.SERIAL#,
+    b.EVENT,
+    b.BLOCKING_SESSION
+FROM V$SESSION w
+JOIN V$SESSION b
+    ON b.SID = w.BLOCKING_SESSION
+WHERE w.USERNAME = 'USER2'
+  AND w.BLOCKING_SESSION IS NOT NULL
+
+UNION ALL
+
+SELECT
+    'WAITING' AS SESSION_ROLE,
+    w.USERNAME,
+    w.SID,
+    w.SERIAL#,
+    w.EVENT,
+    w.BLOCKING_SESSION
+FROM V$SESSION w
+WHERE w.USERNAME = 'USER2'
+  AND w.BLOCKING_SESSION IS NOT NULL;
